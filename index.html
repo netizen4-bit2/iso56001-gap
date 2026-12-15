@@ -26,6 +26,8 @@
       <button class="mbtn" data-mode="firm" title="Sade firma dili sorular ve örnekler">Firma Modu</button>
       <button class="mbtn" data-mode="consultant" title="ISO 56001 standart metni ve denetim soruları">Danışman Modu</button>
     </div>
+    <button class="icon-btn" id="btnRecords" title="Kayıtlı firma değerlendirmeleri">📁 Kayıtlar <span class="badge" id="recCount">1</span></button>
+    <button class="icon-btn" id="btnTheme" title="Açık / Koyu tema değiştir">🌙</button>
     <div class="progress-mini">
       <span id="progText">0 / 94 yanıt</span>
       <div class="bar"><div id="progBar"></div></div>
@@ -37,7 +39,11 @@
 <!-- Giriş -->
 <section id="giris" class="hero">
   <div class="wrap">
-    <p class="eyebrow">Girişim Pusulası Yönetim Danışmanlığı · Öz Değerlendirme Aracı</p>
+    <div class="hero-top">
+      <span class="gp-badge">Girişim Pusulası</span>
+      <span class="active-firm-pill" id="activeFirmBadge">Adsız firma</span>
+    </div>
+    <p class="eyebrow">Yönetim Danışmanlığı · ISO 56001 Öz Değerlendirme ve Danışman Aracı</p>
     <h1>ISO 56001:2024<br><span>İnovasyon Yönetim Sistemi (İYS)</span></h1>
     <p class="lead">GAP Analizi ve Kontrol Listesi. Kuruluşunuzun ISO 56001 gerekliliklerine bugün ne ölçüde uyduğunu görün, boşlukları tespit edin ve belgelendirmeye hazırlık yol haritanızı oluşturun.</p>
     <div class="stats">
@@ -197,6 +203,25 @@
 <footer class="footer">
   <div class="wrap">ISO 56001:2024 GAP Analizi ve Kontrol Listesi · Web sürümü · Veriler yalnızca tarayıcınızda saklanır.</div>
 </footer>
+
+<!-- Kayıtlar modalı -->
+<div class="modal-backdrop" id="recordsModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="recModalTitle">
+    <div class="modal-head">
+      <div>
+        <h3 id="recModalTitle">Kayıtlı Değerlendirmeler</h3>
+        <p class="muted small">Birden fazla firma için ayrı değerlendirme tutabilirsiniz. Tüm kayıtlar tarayıcınızda otomatik saklanır.</p>
+      </div>
+      <button class="icon-btn" id="closeRecords" aria-label="Kapat">✕</button>
+    </div>
+    <div class="modal-actions">
+      <button class="btn primary" id="newFirmRec">+ Yeni Firma Öz Değerlendirmesi</button>
+      <button class="btn" id="newConsRec">+ Yeni Danışman Analizi</button>
+      <label class="btn">📂 JSON İçe Aktar<input type="file" id="modalFileJson" accept=".json" hidden></label>
+    </div>
+    <div class="rec-list" id="recordsList"></div>
+  </div>
+</div>
 
 <script src="data.js"></script>
 <script src="app.js"></script>

@@ -5,6 +5,11 @@
   "use strict";
 
   const STORE_KEY = "iso56001-gap-v1";
+  const RECORDS_KEY = "iso56001-gap-records-v2";
+  const THEME_KEY = "iso56001-gap-theme";
+  const EMPLOYEE_SIZES = ["1–9 (Mikro)", "10–49 (Küçük)", "50–249 (Orta)", "250–999", "1.000+"];
+  const todayISO = () => new Date().toISOString().slice(0, 10);
+  const uid = () => "rec_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const SCALE = [
     { v: 0, name: "MEVCUT DEĞİL", short: "Mevcut Değil", text: "Gereklilik karşılanmıyor. Hiçbir uygulama, doküman veya farkındalık yok. Sıfırdan başlanması gerekir.", firmShort: "Yok", firmText: "Böyle bir uygulamamız yok." },
     { v: 1, name: "BAŞLANGIÇ DÜZEYİ", short: "Başlangıç", text: "Konuya ilişkin bireysel/dağınık girişimler var ancak sistematik bir yaklaşım, doküman veya süreç tanımlanmamış.", firmShort: "Başlangıç", firmText: "Kişisel veya dağınık çabalar var, sistematik değil." },
@@ -18,7 +23,7 @@
   const ACTION_STATUS = ["Açık", "Devam Ediyor", "Tamamlandı", "İptal"];
 
   const FIELDS_FIRMA = [
-    ["firma", "Firma Adı"], ["sektor", "Sektör"], ["calisan", "Çalışan Sayısı"],
+    ["firma", "Firma Adı"], ["sektor", "Sektör"], ["calisan", "Çalışan Sayısı", "select", EMPLOYEE_SIZES],
     ["iletisim", "İletişim Kişisi"], ["pozisyon", "Pozisyon / Unvan"], ["eposta", "E-posta", "email"],
     ["telefon", "Telefon", "tel"], ["hedefTarih", "Hedeflenen Belgelendirme Tarihi", "date"],
     ["sistemler", "Mevcut Yönetim Sistemleri", "text", "ör. ISO 9001, ISO 27001, ISO 14001"]
@@ -26,8 +31,8 @@
   const FIELDS_ANALIZ = [
     ["danisman", "Analizi Yapan Danışman"], ["analizTarihi", "Analiz Tarihi", "date"], ["revizyon", "Revizyon No", "text", "v1.0"],
     ["danismanlik", "Danışmanlık Firması", "text", "Girişim Pusulası Yönetim Danışmanlığı"],
-    ["gorusulen", "Görüşülen Kişiler", "text", "İsim - Pozisyon", true],
-    ["yontem", "Kullanılan Yöntem", "text", "Belge incelemesi, mülakat, gözlem, anket", true]
+    ["yontem", "Kullanılan Yöntem", "text", "Belge incelemesi, mülakat, gözlem, anket", true],
+    ["gorusulen", "Görüşülen Kişiler (İsim - Pozisyon)", "textarea", "Örn. Ahmet Yılmaz - Ar-Ge Müdürü\nAyşe Demir - Genel Müdür Yardımcısı", "full"]
   ];
 
   // ---- flat list of items ----
@@ -35,16 +40,56 @@
   CLAUSES.forEach(c => c.sections.forEach(s => s.items.forEach(it => ITEMS.push(Object.assign({ clause: c.id, section: s.title }, it)))));
   const TOTAL = ITEMS.length;
 
-  // ---- state ----
-  let state = load();
-  function blank() { return { info: { revizyon: "v1.0", danismanlik: "Girişim Pusulası Yönetim Danışmanlığı", yontem: "Belge incelemesi, mülakat, gözlem, anket" }, answers: {}, actions: {}, ui: { clause: CLAUSES[0].id, mode: "firm" } }; }
-  function load() {
-    try { const s = JSON.parse(localStorage.getItem(STORE_KEY)); if (s && s.answers) { const b = blank(); b.info = Object.assign(b.info, s.info); b.answers = s.answers; b.actions = s.actions || {}; b.ui = Object.assign(b.ui, s.ui); return b; } } catch (e) {}
-    return blank();
+  // ---- multi-record state ----
+  function blank(mode = "firm") {
+    return {
+      id: uid(),
+      updatedAt: new Date().toISOString(),
+      info: { analizTarihi: todayISO(), revizyon: "v1.0", danismanlik: "Girişim Pusulası Yönetim Danışmanlığı", yontem: "Belge incelemesi, mülakat, gözlem, anket" },
+      answers: {}, actions: {}, ui: { clause: CLAUSES[0].id, mode }
+    };
   }
+  function normalizeRec(s) {
+    const b = blank((s && s.ui && s.ui.mode) || "firm");
+    if (!s) return b;
+    b.id = s.id || b.id;
+    b.updatedAt = s.updatedAt || b.updatedAt;
+    b.info = Object.assign(b.info, s.info);
+    b.answers = s.answers || {};
+    b.actions = s.actions || {};
+    b.ui = Object.assign(b.ui, s.ui);
+    return b;
+  }
+  function loadStore() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(RECORDS_KEY));
+      if (raw && Array.isArray(raw.records) && raw.records.length) {
+        const recs = raw.records.map(normalizeRec);
+        const activeId = recs.some(r => r.id === raw.activeId) ? raw.activeId : recs[0].id;
+        return { activeId, records: recs };
+      }
+    } catch (e) {}
+    try {
+      const old = JSON.parse(localStorage.getItem(STORE_KEY));
+      if (old && old.answers) { const rec = normalizeRec(old); return { activeId: rec.id, records: [rec] }; }
+    } catch (e) {}
+    const first = blank("firm");
+    return { activeId: first.id, records: [first] };
+  }
+  let store = loadStore();
+  let state = store.records.find(r => r.id === store.activeId) || store.records[0];
   const isFirm = () => (state.ui.mode || "firm") === "firm";
   let saveTimer;
-  function save() { clearTimeout(saveTimer); saveTimer = setTimeout(() => localStorage.setItem(STORE_KEY, JSON.stringify(state)), 150); }
+  function save() {
+    state.updatedAt = new Date().toISOString();
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => localStorage.setItem(RECORDS_KEY, JSON.stringify(store)), 150);
+  }
+  function saveNow() {
+    state.updatedAt = new Date().toISOString();
+    clearTimeout(saveTimer);
+    localStorage.setItem(RECORDS_KEY, JSON.stringify(store));
+  }
   const ans = code => state.answers[code] || (state.answers[code] = {});
   const act = code => state.actions[code] || (state.actions[code] = { status: "Açık" });
 
@@ -88,12 +133,32 @@
     renderScale();
   }
   function renderForms() {
-    const build = (fields) => fields.map(([k, label, type = "text", ph = "", wide]) =>
-      `<div class="field${wide ? " wide" : ""}"><label for="f_${k}">${label}</label><input id="f_${k}" data-k="${k}" type="${type}" placeholder="${esc(ph)}" value="${esc(state.info[k] || "")}"></div>`).join("");
+    const build = (fields) => fields.map(([k, label, type = "text", ph = "", wide]) => {
+      const cls = wide === "full" ? " full-row" : (wide ? " wide" : "");
+      const val = state.info[k] || "";
+      let ctrl;
+      if (type === "select") {
+        const opts = Array.isArray(ph) ? ph : [];
+        ctrl = `<select id="f_${k}" data-k="${k}"><option value="">Seçiniz</option>${opts.map(o => `<option${val === o ? " selected" : ""}>${esc(o)}</option>`).join("")}</select>`;
+      } else if (type === "textarea") {
+        ctrl = `<textarea id="f_${k}" data-k="${k}" placeholder="${esc(ph)}">${esc(val)}</textarea>`;
+      } else {
+        ctrl = `<input id="f_${k}" data-k="${k}" type="${type}" placeholder="${esc(ph)}" value="${esc(val)}">`;
+      }
+      return `<div class="field${cls}"><label for="f_${k}">${label}</label>${ctrl}</div>`;
+    }).join("");
     $("#formFirma").innerHTML = build(FIELDS_FIRMA);
     $("#formAnaliz").innerHTML = build(FIELDS_ANALIZ);
-    document.querySelectorAll("#formFirma input, #formAnaliz input").forEach(inp =>
-      inp.addEventListener("input", () => { state.info[inp.dataset.k] = inp.value; save(); }));
+    document.querySelectorAll("#formFirma input, #formFirma select, #formAnaliz input, #formAnaliz textarea").forEach(inp =>
+      inp.addEventListener("input", () => { state.info[inp.dataset.k] = inp.value; save(); if (inp.dataset.k === "firma") updateFirmBadge(); }));
+    updateFirmBadge();
+  }
+  function updateFirmBadge() {
+    const name = (state.info.firma || "").trim() || "Adsız firma";
+    const el = $("#activeFirmBadge");
+    if (el) el.textContent = `${name} · ${isFirm() ? "Firma Modu" : "Danışman Modu"}`;
+    const rc = $("#recCount");
+    if (rc) rc.textContent = store.records.length;
   }
 
   // ---- tabs + clause panel ----
@@ -118,7 +183,7 @@
       <div class="item-top">
         <div>${body}</div>
         <div>
-          <div class="scores">${SCALE.map(x => `<button class="sbtn${!unsure && s === x.v ? " on" : ""}" data-v="${x.v}" title="${x.v} - ${firm ? x.firmShort : x.short}: ${esc(firm ? x.firmText : x.text)}">${x.v}</button>`).join("")}${firm ? `<button class="sbtn unsure${unsure ? " on" : ""}" data-u="1" title="Emin değilim — puana 0 olarak katılır, raporda ayrıca işaretlenir">Emin değilim</button>` : ""}</div>
+          <div class="scores">${SCALE.map(x => `<button class="sbtn${!unsure && s === x.v ? " on" : ""}" data-v="${x.v}" title="${x.v} - ${firm ? x.firmShort : x.short}: ${esc(firm ? x.firmText : x.text)}"><b>${x.v}</b><span>${firm ? x.firmShort : x.short}</span></button>`).join("")}${firm ? `<button class="sbtn unsure${unsure ? " on" : ""}" data-u="1" title="Emin değilim — puana 0 olarak katılır, raporda ayrıca işaretlenir"><b>?</b><span>Emin değilim</span></button>` : ""}</div>
           <div class="slabel">${slabel}</div>
         </div>
       </div>
@@ -399,10 +464,87 @@
   function importJson(file) {
     const r = new FileReader();
     r.onload = () => {
-      try { const s = JSON.parse(r.result); if (!s.answers) throw 0; state = Object.assign(blank(), s); renderForms(); refreshAll(true); alert("Çalışma yüklendi."); }
-      catch (e) { alert("Dosya okunamadı. Bu araçtan kaydedilmiş bir .json dosyası seçin."); }
+      try {
+        const s = JSON.parse(r.result); if (!s.answers) throw 0;
+        const rec = normalizeRec(s); rec.id = uid();
+        store.records.unshift(rec); store.activeId = rec.id; state = rec;
+        saveNow(); renderModeUI(); renderForms(); refreshAll(true); renderRecordsList();
+        alert("Çalışma yeni kayıt olarak yüklendi.");
+      } catch (e) { alert("Dosya okunamadı. Bu araçtan kaydedilmiş bir .json dosyası seçin."); }
     };
     r.readAsText(file);
+  }
+
+  // ---- records modal ----
+  function statsForRec(rec) {
+    const scored = ITEMS.filter(i => rec.answers[i.code] && Number.isInteger(rec.answers[i.code].s));
+    const sum = scored.reduce((a, i) => a + rec.answers[i.code].s, 0);
+    const n = scored.length, pct = n ? sum / (n * 4) : 0;
+    return { n, pct, status: statusOf(pct, n) };
+  }
+  function renderRecordsList() {
+    const list = $("#recordsList"); if (!list) return;
+    list.innerHTML = store.records.map(r => {
+      const st = statsForRec(r);
+      const name = (r.info && r.info.firma && r.info.firma.trim()) || "Adsız firma";
+      const modeLbl = (r.ui && r.ui.mode) === "consultant" ? "Danışman" : "Firma";
+      const isAct = r.id === state.id;
+      const dt = r.info && r.info.analizTarihi ? r.info.analizTarihi : (r.updatedAt || "").slice(0, 10);
+      return `<div class="rec-row${isAct ? " active" : ""}" data-id="${r.id}">
+        <div class="rec-info">
+          <b>${esc(name)}</b> ${isAct ? '<span class="tag low">Aktif</span>' : ""}
+          <div class="rec-meta"><span>${modeLbl} Modu</span><span>·</span><span>${dt}</span><span>·</span><span>${st.n}/${TOTAL} yanıt</span><span>·</span><span class="status ${st.status.c}">${st.n ? fmtPct(st.pct) + " · " + st.status.t : "Başlanmadı"}</span></div>
+        </div>
+        <div class="rec-btns">
+          ${isAct ? "" : '<button class="btn primary rec-open">Aç</button>'}
+          <button class="btn rec-dup">Kopyala</button>
+          ${store.records.length > 1 ? '<button class="btn danger rec-del">Sil</button>' : ""}
+        </div>
+      </div>`;
+    }).join("");
+    updateFirmBadge();
+  }
+  function switchRecord(id) {
+    const rec = store.records.find(r => r.id === id); if (!rec) return;
+    store.activeId = rec.id; state = rec; saveNow();
+    renderModeUI(); renderForms(); refreshAll(true); renderRecordsList();
+    $("#recordsModal").hidden = true;
+  }
+  function createRecord(mode) {
+    const rec = blank(mode);
+    store.records.unshift(rec); store.activeId = rec.id; state = rec; saveNow();
+    renderModeUI(); renderForms(); refreshAll(true); renderRecordsList();
+    $("#recordsModal").hidden = true;
+    $("#firma").scrollIntoView();
+  }
+
+  // ---- theme ----
+  function applyTheme(t) {
+    document.documentElement.setAttribute("data-theme", t);
+    localStorage.setItem(THEME_KEY, t);
+    const btn = $("#btnTheme");
+    if (btn) btn.textContent = t === "dark" ? "☀️" : "🌙";
+    if (window.Chart) {
+      const dark = t === "dark";
+      const ink = dark ? "#cfd8ec" : "#5e6b80";
+      const grid = dark ? "rgba(255,255,255,.1)" : "rgba(0,0,0,.08)";
+      if (radar) {
+        radar.options.scales.r.grid.color = grid;
+        radar.options.scales.r.angleLines.color = grid;
+        radar.options.scales.r.pointLabels.color = ink;
+        radar.options.scales.r.ticks.color = ink;
+        radar.options.scales.r.ticks.backdropColor = "transparent";
+        radar.options.plugins.legend.labels.color = ink;
+        radar.update();
+      }
+      if (dist) {
+        dist.options.scales.x.ticks.color = ink;
+        dist.options.scales.y.ticks.color = ink;
+        dist.options.scales.x.grid.color = grid;
+        dist.options.scales.y.grid.color = grid;
+        dist.update();
+      }
+    }
   }
   function mailSummary() {
     const all = statsFor(ITEMS);
@@ -415,8 +557,33 @@
   // ---- init ----
   function init() {
     $("#statReq").textContent = TOTAL;
+    applyTheme(localStorage.getItem(THEME_KEY) || "light");
     renderModeUI(); renderForms(); bindPanel(); bindActionPlan();
-    document.querySelectorAll(".mbtn[data-mode]").forEach(b => b.addEventListener("click", () => { state.ui.mode = b.dataset.mode; save(); renderModeUI(); renderClause(); renderActionPlan(); }));
+    document.querySelectorAll(".mbtn[data-mode]").forEach(b => b.addEventListener("click", () => { state.ui.mode = b.dataset.mode; save(); renderModeUI(); updateFirmBadge(); renderClause(); renderActionPlan(); }));
+    $("#btnTheme").addEventListener("click", () => applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"));
+    $("#btnRecords").addEventListener("click", () => { renderRecordsList(); $("#recordsModal").hidden = false; });
+    $("#closeRecords").addEventListener("click", () => { $("#recordsModal").hidden = true; });
+    $("#recordsModal").addEventListener("click", e => { if (e.target.id === "recordsModal") $("#recordsModal").hidden = true; });
+    $("#newFirmRec").addEventListener("click", () => createRecord("firm"));
+    $("#newConsRec").addEventListener("click", () => createRecord("consultant"));
+    $("#modalFileJson").addEventListener("change", e => { if (e.target.files[0]) { importJson(e.target.files[0]); e.target.value = ""; $("#recordsModal").hidden = true; } });
+    $("#recordsList").addEventListener("click", e => {
+      const row = e.target.closest(".rec-row"); if (!row) return;
+      const id = row.dataset.id;
+      if (e.target.classList.contains("rec-open")) switchRecord(id);
+      else if (e.target.classList.contains("rec-dup")) {
+        const src = store.records.find(r => r.id === id); if (!src) return;
+        const copy = normalizeRec(JSON.parse(JSON.stringify(src))); copy.id = uid();
+        copy.info.firma = ((copy.info.firma || "Adsız firma") + " (Kopya)").trim();
+        store.records.unshift(copy); store.activeId = copy.id; state = copy;
+        saveNow(); renderModeUI(); renderForms(); refreshAll(true); renderRecordsList();
+      } else if (e.target.classList.contains("rec-del")) {
+        if (store.records.length <= 1 || !confirm("Bu kayıt kalıcı olarak silinecek. Emin misiniz?")) return;
+        store.records = store.records.filter(r => r.id !== id);
+        if (state.id === id) { state = store.records[0]; store.activeId = state.id; renderModeUI(); renderForms(); refreshAll(true); }
+        saveNow(); renderRecordsList();
+      }
+    });
     $("#clauseTabs").addEventListener("click", e => { const t = e.target.closest(".tab"); if (!t) return; state.ui.clause = t.dataset.c; save(); renderTabs(); renderClause(); });
     $("#toggleDetails").addEventListener("change", renderClause);
     $("#onlyEmpty").addEventListener("change", renderClause);
@@ -430,8 +597,9 @@
     $("#btnJson").addEventListener("click", exportJson);
     $("#fileJson").addEventListener("change", e => e.target.files[0] && importJson(e.target.files[0]));
     $("#btnMail").addEventListener("click", mailSummary);
-    $("#btnReset").addEventListener("click", () => { if (confirm("Tüm yanıtlar ve firma bilgileri silinecek. Emin misiniz?")) { state = blank(); localStorage.removeItem(STORE_KEY); renderForms(); refreshAll(true); } });
+    $("#btnReset").addEventListener("click", () => { if (confirm("Aktif kayıttaki tüm yanıtlar ve firma bilgileri silinecek. Emin misiniz?")) { const id = state.id; const fresh = blank(state.ui.mode); fresh.id = id; const idx = store.records.findIndex(r => r.id === id); store.records[idx] = fresh; state = fresh; saveNow(); renderModeUI(); renderForms(); refreshAll(true); } });
     refreshAll(true);
+    applyTheme(localStorage.getItem(THEME_KEY) || "light");
   }
   document.addEventListener("DOMContentLoaded", init);
 })();
