@@ -6,11 +6,11 @@
 
   const STORE_KEY = "iso56001-gap-v1";
   const SCALE = [
-    { v: 0, name: "MEVCUT DEĞİL", short: "Mevcut Değil", text: "Gereklilik karşılanmıyor. Hiçbir uygulama, doküman veya farkındalık yok. Sıfırdan başlanması gerekir." },
-    { v: 1, name: "BAŞLANGIÇ DÜZEYİ", short: "Başlangıç", text: "Konuya ilişkin bireysel/dağınık girişimler var ancak sistematik bir yaklaşım, doküman veya süreç tanımlanmamış." },
-    { v: 2, name: "KISMİ UYUM", short: "Kısmi Uyum", text: "Bazı uygulamalar mevcut, ancak eksik, tutarsız veya tam olarak dokümante edilmemiş. Standardın gerekliliklerini kısmen karşılıyor." },
-    { v: 3, name: "BÜYÜK ÖLÇÜDE UYUMLU", short: "Büyük Ölçüde Uyumlu", text: "Sistematik bir yaklaşım var, dokümantasyon büyük ölçüde tamam, uygulama tutarlı. Küçük revizyonlarla tam uyum sağlanabilir." },
-    { v: 4, name: "TAM UYUM", short: "Tam Uyum", text: "Gereklilik tamamen karşılanıyor; uygulama olgun, dokümante, denetlenebilir. Belgelendirmeye hazır." }
+    { v: 0, name: "MEVCUT DEĞİL", short: "Mevcut Değil", text: "Gereklilik karşılanmıyor. Hiçbir uygulama, doküman veya farkındalık yok. Sıfırdan başlanması gerekir.", firmShort: "Yok", firmText: "Böyle bir uygulamamız yok." },
+    { v: 1, name: "BAŞLANGIÇ DÜZEYİ", short: "Başlangıç", text: "Konuya ilişkin bireysel/dağınık girişimler var ancak sistematik bir yaklaşım, doküman veya süreç tanımlanmamış.", firmShort: "Başlangıç", firmText: "Kişisel veya dağınık çabalar var, sistematik değil." },
+    { v: 2, name: "KISMİ UYUM", short: "Kısmi Uyum", text: "Bazı uygulamalar mevcut, ancak eksik, tutarsız veya tam olarak dokümante edilmemiş. Standardın gerekliliklerini kısmen karşılıyor.", firmShort: "Kısmen", firmText: "Bazı uygulamalar var ama eksik ya da yazılı değil." },
+    { v: 3, name: "BÜYÜK ÖLÇÜDE UYUMLU", short: "Büyük Ölçüde Uyumlu", text: "Sistematik bir yaklaşım var, dokümantasyon büyük ölçüde tamam, uygulama tutarlı. Küçük revizyonlarla tam uyum sağlanabilir.", firmShort: "Büyük ölçüde", firmText: "Düzenli uygulanıyor, büyük ölçüde yazılı." },
+    { v: 4, name: "TAM UYUM", short: "Tam Uyum", text: "Gereklilik tamamen karşılanıyor; uygulama olgun, dokümante, denetlenebilir. Belgelendirmeye hazır.", firmShort: "Tam", firmText: "Tamamen uygulanıyor, yazılı ve kanıtlanabilir." }
   ];
   const SCOLORS = ["#d9493b", "#ee7b3a", "#e6a122", "#86b72f", "#1f9d6b"];
   const PRIORITIES = ["YÜKSEK", "ORTA", "DÜŞÜK"];
@@ -37,11 +37,12 @@
 
   // ---- state ----
   let state = load();
-  function blank() { return { info: { revizyon: "v1.0", danismanlik: "Girişim Pusulası Yönetim Danışmanlığı", yontem: "Belge incelemesi, mülakat, gözlem, anket" }, answers: {}, actions: {}, ui: { clause: CLAUSES[0].id } }; }
+  function blank() { return { info: { revizyon: "v1.0", danismanlik: "Girişim Pusulası Yönetim Danışmanlığı", yontem: "Belge incelemesi, mülakat, gözlem, anket" }, answers: {}, actions: {}, ui: { clause: CLAUSES[0].id, mode: "firm" } }; }
   function load() {
-    try { const s = JSON.parse(localStorage.getItem(STORE_KEY)); if (s && s.answers) return Object.assign(blank(), s); } catch (e) {}
+    try { const s = JSON.parse(localStorage.getItem(STORE_KEY)); if (s && s.answers) { const b = blank(); b.info = Object.assign(b.info, s.info); b.answers = s.answers; b.actions = s.actions || {}; b.ui = Object.assign(b.ui, s.ui); return b; } } catch (e) {}
     return blank();
   }
+  const isFirm = () => (state.ui.mode || "firm") === "firm";
   let saveTimer;
   function save() { clearTimeout(saveTimer); saveTimer = setTimeout(() => localStorage.setItem(STORE_KEY, JSON.stringify(state)), 150); }
   const ans = code => state.answers[code] || (state.answers[code] = {});
@@ -74,7 +75,17 @@
 
   // ---- static renders ----
   function renderScale() {
-    $("#scaleCards").innerHTML = SCALE.map(s => `<div class="s" style="border-top-color:${SCOLORS[s.v]}"><b style="color:${SCOLORS[s.v]}">${s.v}</b><h4>${s.name}</h4><p>${s.text}</p></div>`).join("");
+    const firm = isFirm();
+    $("#scaleCards").innerHTML = SCALE.map(s => `<div class="s" style="border-top-color:${SCOLORS[s.v]}"><b style="color:${SCOLORS[s.v]}">${s.v}</b><h4>${firm ? s.firmShort.toUpperCase() : s.name}</h4><p>${firm ? s.firmText : s.text}</p></div>`).join("");
+  }
+  function renderModeUI() {
+    const mode = state.ui.mode || "firm";
+    document.querySelectorAll(".mbtn[data-mode]").forEach(b => b.classList.toggle("on", b.dataset.mode === mode));
+    const sub = $("#evalSubtitle");
+    if (sub) sub.textContent = mode === "firm"
+      ? "Firma Modu (Öz Değerlendirme): Sorular sadeleştirilmiş firma dilinde gösterilir. Emin olmadığınız maddeleri 'Emin değilim' ile işaretleyebilirsiniz (puana 0 olarak katılır, raporda ayrıca belirtilir)."
+      : "Danışman Modu: ISO 56001 standart gereklilikleri ve denetim soruları gösterilir. Her gereklilik için 0–4 arası uyum puanı verin.";
+    renderScale();
   }
   function renderForms() {
     const build = (fields) => fields.map(([k, label, type = "text", ph = "", wide]) =>
@@ -95,18 +106,20 @@
   function itemHTML(it) {
     const a = state.answers[it.code] || {};
     const s = Number.isInteger(a.s) ? a.s : null;
+    const unsure = !!a.u;
+    const firm = isFirm();
     const open = $("#toggleDetails").checked || a._open;
     const needEv = s !== null && s >= 3 && !(a.ev && a.ev.trim());
-    return `<div class="item${s !== null ? " answered" : ""}" data-code="${it.code}" style="${s !== null ? "border-left-color:" + SCOLORS[s] : ""}">
+    const slabel = unsure ? "Emin değilim (0 puan)" : (s !== null ? s + " - " + (firm ? SCALE[s].firmShort : SCALE[s].short) : "Puanlanmadı");
+    const body = firm
+      ? `<div><span class="code">${it.code}</span><span class="req">${esc(it.firmQ || it.req)}</span></div>${it.hint ? `<div class="q"><b>İpucu / Örnek:</b> ${esc(it.hint)}</div>` : ""}`
+      : `<div><span class="code">${it.code}</span><span class="req">${esc(it.req)}</span></div><div class="ref">${esc(it.ref)}</div><div class="q"><b>Denetim soruları:</b> ${esc(it.q)}</div>`;
+    return `<div class="item${s !== null ? " answered" : ""}" data-code="${it.code}" style="${s !== null ? "border-left-color:" + (unsure ? "#64748b" : SCOLORS[s]) : ""}">
       <div class="item-top">
+        <div>${body}</div>
         <div>
-          <div><span class="code">${it.code}</span><span class="req">${esc(it.req)}</span></div>
-          <div class="ref">${esc(it.ref)}</div>
-          <div class="q"><b>Denetim soruları:</b> ${esc(it.q)}</div>
-        </div>
-        <div>
-          <div class="scores">${SCALE.map(x => `<button class="sbtn${s === x.v ? " on" : ""}" data-v="${x.v}" title="${x.v} - ${x.short}: ${esc(x.text)}">${x.v}</button>`).join("")}</div>
-          <div class="slabel">${s !== null ? s + " - " + SCALE[s].short : "Puanlanmadı"}</div>
+          <div class="scores">${SCALE.map(x => `<button class="sbtn${!unsure && s === x.v ? " on" : ""}" data-v="${x.v}" title="${x.v} - ${firm ? x.firmShort : x.short}: ${esc(firm ? x.firmText : x.text)}">${x.v}</button>`).join("")}${firm ? `<button class="sbtn unsure${unsure ? " on" : ""}" data-u="1" title="Emin değilim — puana 0 olarak katılır, raporda ayrıca işaretlenir">Emin değilim</button>` : ""}</div>
+          <div class="slabel">${slabel}</div>
         </div>
       </div>
       <div class="item-actions">
@@ -146,16 +159,19 @@
     panel.addEventListener("click", e => {
       const item = e.target.closest(".item"); if (!item) return;
       const code = item.dataset.code;
-      if (e.target.classList.contains("sbtn")) {
+      if (e.target.classList.contains("unsure")) {
+        const a = ans(code);
+        if (a.u) { delete a.u; delete a.s; } else { a.u = true; a.s = 0; }
+        refreshItem(item, code); refreshAll(false);
+      } else if (e.target.classList.contains("sbtn")) {
         const v = +e.target.dataset.v; const a = ans(code);
-        a.s = a.s === v ? undefined : v;
-        if (a.s === undefined) delete a.s;
+        if (!a.u && a.s === v) { delete a.s; } else { a.s = v; delete a.u; }
         refreshItem(item, code); refreshAll(false);
       } else if (e.target.classList.contains("toggle")) {
         const a = ans(code); a._open = !item.querySelector(".details").classList.contains("open");
         refreshItem(item, code); save();
       } else if (e.target.classList.contains("clear")) {
-        delete ans(code).s; refreshItem(item, code); refreshAll(false);
+        const a = ans(code); delete a.s; delete a.u; refreshItem(item, code); refreshAll(false);
       }
     });
     panel.addEventListener("input", e => {
@@ -249,10 +265,11 @@
       "Kritik": "Gerekliliklerin büyük bölümü henüz karşılanmıyor. İYS'nin temel yapı taşlarından başlanarak fazlı bir yol haritası önerilir."
     }[all.status.t];
     const gaps = ITEMS.filter(i => hasScore(i.code) && state.answers[i.code].s <= 2).length;
+    const unsureCount = ITEMS.filter(i => (state.answers[i.code] || {}).u).length;
     const highP = ITEMS.filter(i => (state.answers[i.code] || {}).pri === "YÜKSEK").length;
     let h = `<p><span class="status ${all.status.c}">${all.status.t}</span> Genel uyum ${fmtPct(all.pct)}, ortalama puan ${fmtNum(all.avg)} / 4.</p><p>${msg}</p>`;
     if (scored.length > 1 && best !== worst && best.st.pct !== worst.st.pct) h += `<p>En güçlü alan: <b>${esc(clauseLabel(best.c))}</b> (${fmtPct(best.st.pct)}). En çok çalışma gereken alan: <b>${esc(clauseLabel(worst.c))}</b> (${fmtPct(worst.st.pct)}).</p>`;
-    h += `<p>Puanı 0–2 olan <b>${gaps}</b> gereklilik var${highP ? `; bunlardan <b>${highP}</b> tanesi YÜKSEK öncelikli olarak işaretlendi` : ""}.</p>`;
+    h += `<p>Puanı 0–2 olan <b>${gaps}</b> gereklilik var${highP ? `; bunlardan <b>${highP}</b> tanesi YÜKSEK öncelikli olarak işaretlendi` : ""}${unsureCount ? `. Ayrıca <b>${unsureCount}</b> madde "Emin değilim" olarak işaretlendi (0 puanla hesaplandı)` : ""}.</p>`;
     if (all.n < TOTAL) h += `<p class="muted small">Not: ${TOTAL - all.n} gereklilik henüz puanlanmadı; sonuç ön sonuçtur.</p>`;
     return h;
   }
@@ -272,7 +289,7 @@
       const a = state.answers[i.code], x = act(i.code);
       const pri = a.pri ? `<span class="tag ${{ "YÜKSEK": "high", "ORTA": "mid", "DÜŞÜK": "low" }[a.pri]}">${a.pri}</span>` : "—";
       html += `<tr data-code="${i.code}">
-        <td>${n + 1}</td><td><b>${i.code}</b><div class="small muted">${esc(i.req)}</div></td>
+        <td>${n + 1}</td><td><b>${i.code}</b>${a.u ? ' <span class="tag unsure">Emin değilim</span>' : ""}<div class="small muted">${esc(isFirm() ? (i.firmQ || i.req) : i.req)}</div></td>
         <td>${Number.isInteger(a.s) ? a.s : "—"}</td><td>${pri}</td>
         <td><textarea data-a="gap">${esc(a.gap || "")}</textarea></td>
         <td><textarea data-a="act">${esc(a.act || "")}</textarea></td>
@@ -349,7 +366,7 @@
       c.sections.forEach(s => {
         rows.push([s.title]);
         s.items.forEach(it => { const a = state.answers[it.code] || {}; n++;
-          rows.push([n, it.code, it.req, it.ref, it.q, a.ev || "", Number.isInteger(a.s) ? `${a.s} - ${SCALE[a.s].short}` : "", a.gap || "", a.pri || "", a.act || "", a.own || "", a.due || ""]); });
+          rows.push([n, it.code, it.req, it.ref, it.q, a.ev || "", a.u ? "0 - Emin değilim" : (Number.isInteger(a.s) ? `${a.s} - ${SCALE[a.s].short}` : ""), a.gap || "", a.pri || "", a.act || "", a.own || "", a.due || ""]); });
       });
       const st = statsFor(clauseItems(c.id));
       rows.push([], ["ÖZET"], ["Toplam Gereklilik Sayısı", st.total], ["Değerlendirilen Madde Sayısı", st.n], ["Ortalama Uyum Puanı (0-4)", round2(st.avg)], ["Uyum Yüzdesi", round2(st.pct)]);
@@ -398,7 +415,8 @@
   // ---- init ----
   function init() {
     $("#statReq").textContent = TOTAL;
-    renderScale(); renderForms(); bindPanel(); bindActionPlan();
+    renderModeUI(); renderForms(); bindPanel(); bindActionPlan();
+    document.querySelectorAll(".mbtn[data-mode]").forEach(b => b.addEventListener("click", () => { state.ui.mode = b.dataset.mode; save(); renderModeUI(); renderClause(); renderActionPlan(); }));
     $("#clauseTabs").addEventListener("click", e => { const t = e.target.closest(".tab"); if (!t) return; state.ui.clause = t.dataset.c; save(); renderTabs(); renderClause(); });
     $("#toggleDetails").addEventListener("change", renderClause);
     $("#onlyEmpty").addEventListener("change", renderClause);

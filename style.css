@@ -25,6 +25,15 @@ a{color:var(--brand)}
 .progress-mini .bar{width:120px;height:8px;background:var(--line);border-radius:6px;overflow:hidden}
 #progBar{height:100%;width:0;background:linear-gradient(90deg,var(--brand),var(--brand2));transition:width .3s}
 .pill{padding:2px 10px;border-radius:20px;background:var(--line);color:var(--ink);font-weight:600;font-size:.8rem}
+.mode-switch{display:inline-flex;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px;white-space:nowrap}
+.mode-switch .mbtn{border:none;background:transparent;padding:5px 10px;border-radius:7px;font:inherit;font-size:.82rem;font-weight:600;color:var(--muted);cursor:pointer;transition:.15s}
+.mode-switch .mbtn.on{background:var(--brand);color:#fff}
+.hero .mode-switch{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.32)}
+.hero .mode-switch .mbtn{color:rgba(255,255,255,.88);padding:8px 13px;font-size:.88rem}
+.hero .mode-switch .mbtn.on{background:#fff;color:var(--brand)}
+.sbtn.unsure{width:auto;padding:0 11px;font-size:.82rem}
+.sbtn.unsure.on{background:#64748b;color:#fff;border-color:transparent}
+.tag.unsure{background:#e2e8f0;color:#334155}
 
 /* hero */
 .hero{background:linear-gradient(135deg,#1d2f7a 0%,#3a3fd1 55%,#7a3cf0 100%);color:#fff;padding:70px 0 60px}

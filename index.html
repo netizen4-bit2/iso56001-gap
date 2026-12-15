@@ -22,6 +22,10 @@
       <a href="#ozet">Yönetici Özeti</a>
       <a href="#aksiyon">Aksiyon Planı</a>
     </nav>
+    <div class="mode-switch" role="group" aria-label="Görünüm modu">
+      <button class="mbtn" data-mode="firm" title="Sade firma dili sorular ve örnekler">Firma Modu</button>
+      <button class="mbtn" data-mode="consultant" title="ISO 56001 standart metni ve denetim soruları">Danışman Modu</button>
+    </div>
     <div class="progress-mini">
       <span id="progText">0 / 94 yanıt</span>
       <div class="bar"><div id="progBar"></div></div>
@@ -45,6 +49,10 @@
     <div class="hero-actions">
       <a href="#firma" class="btn primary">Değerlendirmeye başla →</a>
       <a href="#rehber" class="btn ghost">Nasıl kullanılır?</a>
+      <div class="mode-switch hero-mode" role="group" aria-label="Görünüm modu">
+        <button class="mbtn" data-mode="firm">🏢 Firma Modu (Öz Değerlendirme)</button>
+        <button class="mbtn" data-mode="consultant">📋 Danışman Modu (Standart)</button>
+      </div>
     </div>
   </div>
 </section>
@@ -108,7 +116,7 @@
 <!-- Değerlendirme -->
 <section id="degerlendirme" class="wrap section">
   <h2>Değerlendirme</h2>
-  <p class="muted">Her gereklilik için 0–4 arası uyum puanı verin. Ayrıntılar alanında kanıt, boşluk, öncelik ve aksiyonu girebilirsiniz. Boş bırakılan gereklilikler hesaplamaya girmez.</p>
+  <p class="muted" id="evalSubtitle">Her soru için 0–4 arası uyum puanı verin (Firma Modunda emin olmadığınız maddeleri "?" ile işaretleyebilirsiniz; puana 0 olarak katılır ve raporda ayrıca belirtilir).</p>
   <div class="toolbar">
     <div class="tabs" id="clauseTabs"></div>
     <div class="toolbar-right">
