@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ISO 56001:2024 GAP Analizi | İnovasyon Yönetim Sistemi Öz Değerlendirme</title>
+<meta name="description" content="ISO 56001:2024 İnovasyon Yönetim Sistemi GAP analizi ve kontrol listesi — web tabanlı öz değerlendirme aracı.">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+
+<!-- Üst ilerleme çubuğu -->
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a href="#giris" class="brand">ISO 56001 · GAP</a>
+    <nav class="nav">
+      <a href="#rehber">Rehber</a>
+      <a href="#firma">Firma Bilgileri</a>
+      <a href="#degerlendirme">Değerlendirme</a>
+      <a href="#ozet">Yönetici Özeti</a>
+      <a href="#aksiyon">Aksiyon Planı</a>
+    </nav>
+    <div class="progress-mini">
+      <span id="progText">0 / 94 yanıt</span>
+      <div class="bar"><div id="progBar"></div></div>
+      <span class="pill" id="progStatus">—</span>
+    </div>
+  </div>
+</header>
+
+<!-- Giriş -->
+<section id="giris" class="hero">
+  <div class="wrap">
+    <p class="eyebrow">Girişim Pusulası Yönetim Danışmanlığı · Öz Değerlendirme Aracı</p>
+    <h1>ISO 56001:2024<br><span>İnovasyon Yönetim Sistemi (İYS)</span></h1>
+    <p class="lead">GAP Analizi ve Kontrol Listesi. Kuruluşunuzun ISO 56001 gerekliliklerine bugün ne ölçüde uyduğunu görün, boşlukları tespit edin ve belgelendirmeye hazırlık yol haritanızı oluşturun.</p>
+    <div class="stats">
+      <div><b id="statReq">94</b><span>gereklilik</span></div>
+      <div><b>7</b><span>madde (4–10)</span></div>
+      <div><b>0–4</b><span>uyum puanı</span></div>
+      <div><b>3</b><span>öncelik seviyesi</span></div>
+    </div>
+    <div class="hero-actions">
+      <a href="#firma" class="btn primary">Değerlendirmeye başla →</a>
+      <a href="#rehber" class="btn ghost">Nasıl kullanılır?</a>
+    </div>
+  </div>
+</section>
+
+<!-- Rehber -->
+<section id="rehber" class="wrap section">
+  <h2>Başlamadan önce</h2>
+  <p class="muted">Şablon kullanım rehberi. Puanlama, öncelik ve kanıt türleri aşağıda.</p>
+
+  <h3>1. Uyum seviyesi puanlama sistemi (0–4)</h3>
+  <div class="scale" id="scaleCards"></div>
+
+  <div class="grid2">
+    <div>
+      <h3>2. Öncelik seviyesi</h3>
+      <ul class="prio-list">
+        <li><span class="tag high">YÜKSEK</span> Belgelendirme için kritik. Bu boşluk kapatılmadan denetime girilemez. İlk fazda ele alınmalı.</li>
+        <li><span class="tag mid">ORTA</span> Belgelendirme için gerekli, ancak ikinci fazda kapatılabilir. Belirli bir süreye yayılabilir.</li>
+        <li><span class="tag low">DÜŞÜK</span> Mevcut durum büyük ölçüde uyumlu; iyileştirme niteliğinde. Sürekli iyileştirme döngüsüne dahil edilebilir.</li>
+      </ul>
+      <h3>3. Kullanım adımları</h3>
+      <ol class="steps">
+        <li><b>Hazırlık.</b> Firma ve analiz bilgilerini doldurun. Görüşülecek kişileri ve incelenecek dokümanları planlayın.</li>
+        <li><b>Veri toplama.</b> Madde 4–10'daki her gereklilik için belge inceleme, mülakat ve gözlem yapın. Kanıt alanına dayanak gösterin.</li>
+        <li><b>Puanlama.</b> Her gereklilik için 0–4 arası uyum puanı verin. Mevcut durumu kısa ve nesnel olarak açıklayın.</li>
+        <li><b>Boşluk tespiti.</b> Standardın talep ettiği ile mevcut durum arasındaki farkı "Tespit Edilen Boşluk" alanına yazın.</li>
+        <li><b>Öncelik ve aksiyon.</b> Her boşluk için öncelik atayın ve önerilen aksiyonu tanımlayın.</li>
+        <li><b>Konsolidasyon.</b> Yönetici Özeti otomatik hesaplanır. Aksiyon Planı'nı doldurarak yol haritasını oluşturun.</li>
+        <li><b>Sunum ve onay.</b> Sonuçları üst yönetime sunun, aksiyon planı için onay alın ve uygulama takvimini belirleyin.</li>
+      </ol>
+    </div>
+    <div>
+      <h3>4. Kanıt türleri (önerilen)</h3>
+      <ul class="dots">
+        <li>Dokümante edilmiş bilgi (politika, prosedür, talimat, form, kayıt)</li>
+        <li>Toplantı tutanakları (Yönetim Gözden Geçirme, İYS Komite, vb.)</li>
+        <li>Eğitim kayıtları ve katılım listeleri</li>
+        <li>Performans ve KPI raporları, gösterge panoları</li>
+        <li>Proje/portföy dosyaları, fikir/konsept değerlendirme kayıtları</li>
+        <li>Paydaş analizi ve iletişim kayıtları</li>
+        <li>İç denetim raporları, düzeltici faaliyet kayıtları</li>
+        <li>Görüşme notları (mülakat sonuçları, gözlemler)</li>
+      </ul>
+      <div class="note">🔒 Yanıtlarınız yalnızca kullandığınız tarayıcıda saklanır; hiçbir sunucuya gönderilmez. Çalışmanızı <b>JSON olarak kaydedip</b> başka bir bilgisayarda devam edebilir, <b>Excel</b> olarak dışa aktarabilirsiniz.</div>
+    </div>
+  </div>
+</section>
+
+<!-- Firma bilgileri -->
+<section id="firma" class="wrap section">
+  <h2>Firma ve analiz bilgileri</h2>
+  <p class="muted">Rapor başlığında ve Excel çıktısında kullanılır.</p>
+  <div class="card">
+    <h3>Firma bilgileri</h3>
+    <div class="form-grid" id="formFirma"></div>
+    <h3>Analiz bilgileri</h3>
+    <div class="form-grid" id="formAnaliz"></div>
+  </div>
+</section>
+
+<!-- Değerlendirme -->
+<section id="degerlendirme" class="wrap section">
+  <h2>Değerlendirme</h2>
+  <p class="muted">Her gereklilik için 0–4 arası uyum puanı verin. Ayrıntılar alanında kanıt, boşluk, öncelik ve aksiyonu girebilirsiniz. Boş bırakılan gereklilikler hesaplamaya girmez.</p>
+  <div class="toolbar">
+    <div class="tabs" id="clauseTabs"></div>
+    <div class="toolbar-right">
+      <label class="switch"><input type="checkbox" id="toggleDetails"> Tüm ayrıntıları aç</label>
+      <label class="switch"><input type="checkbox" id="onlyEmpty"> Sadece yanıtsızlar</label>
+    </div>
+  </div>
+  <div id="clausePanel"></div>
+  <div class="pager">
+    <button class="btn ghost" id="prevClause">← Önceki madde</button>
+    <button class="btn primary" id="nextClause">Sonraki madde →</button>
+  </div>
+</section>
+
+<!-- Yönetici özeti -->
+<section id="ozet" class="wrap section">
+  <h2>Yönetici Özeti — ISO 56001 GAP Analizi</h2>
+  <p class="muted">Bu bölüm, madde puanlarından otomatik hesaplanır. Durum: ≥%85 Hazır · ≥%60 Yakın · ≥%30 Çalışma Gerekli · &lt;%30 Kritik.</p>
+
+  <div class="kpis">
+    <div class="kpi"><span>Genel uyum</span><b id="kpiPct">—</b></div>
+    <div class="kpi"><span>Ortalama puan (0–4)</span><b id="kpiAvg">—</b></div>
+    <div class="kpi"><span>Değerlendirilen</span><b id="kpiDone">0 / 94</b></div>
+    <div class="kpi"><span>Genel durum</span><b id="kpiStatus">—</b></div>
+    <div class="kpi"><span>Kanıt güveni</span><b id="kpiEvidence">—</b><small>3–4 puanlı ifadelerde kanıt oranı</small></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card"><h3>Madde bazında uyum %</h3><canvas id="radarChart" height="300"></canvas></div>
+    <div class="card"><h3>Puan dağılımı</h3><canvas id="distChart" height="300"></canvas></div>
+  </div>
+
+  <div class="card">
+    <h3>Madde özeti</h3>
+    <div class="table-wrap"><table class="tbl" id="summaryTable"></table></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>Öncelikli 3 adım</h3>
+      <p class="muted small">Önce öncelik seviyesi YÜKSEK olan, sonra en düşük puanlı gereklilikler seçilir. Her öneri farklı bir maddeden gelir.</p>
+      <ol class="top3" id="top3"></ol>
+    </div>
+    <div class="card">
+      <h3>Olgunluk yorumu</h3>
+      <div id="interpretation" class="interp">Henüz sonuç hesaplanmadı.</div>
+    </div>
+  </div>
+</section>
+
+<!-- Aksiyon planı -->
+<section id="aksiyon" class="wrap section">
+  <h2>Aksiyon Planı — Belgelendirmeye hazırlık yol haritası</h2>
+  <p class="muted">Puanı 0–2 olan veya "Tespit Edilen Boşluk" alanı doldurulan gereklilikler otomatik olarak buraya gelir. Diğer sütunları doldurarak planı tamamlayın.</p>
+  <div class="kpis small">
+    <div class="kpi"><span>Toplam aksiyon</span><b id="apTotal">0</b></div>
+    <div class="kpi"><span>Tamamlanan</span><b id="apDone">0</b></div>
+    <div class="kpi"><span>Genel ilerleme</span><b id="apProg">%0</b></div>
+    <div class="kpi"><span>Toplam çaba (G/A)</span><b id="apEffort">0</b></div>
+    <div class="kpi"><span>Toplam maliyet (TL)</span><b id="apCost">0</b></div>
+  </div>
+  <div class="card"><div class="table-wrap"><table class="tbl ap" id="apTable"></table></div></div>
+</section>
+
+<!-- Dışa aktarma -->
+<section id="disaaktar" class="wrap section">
+  <h2>Kaydet, dışa aktar, paylaş</h2>
+  <div class="export-grid">
+    <button class="btn primary" id="btnXlsx">⬇ Excel olarak indir (.xlsx)</button>
+    <button class="btn" id="btnPrint">🖨 Rapor yazdır / PDF</button>
+    <button class="btn" id="btnJson">💾 Çalışmayı kaydet (.json)</button>
+    <label class="btn">📂 Çalışma yükle (.json)<input type="file" id="fileJson" accept=".json" hidden></label>
+    <button class="btn" id="btnMail">✉️ Sonuç özetini e-posta ile gönder</button>
+    <button class="btn danger" id="btnReset">Yanıtları sıfırla</button>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="wrap">ISO 56001:2024 GAP Analizi ve Kontrol Listesi · Web sürümü · Veriler yalnızca tarayıcınızda saklanır.</div>
+</footer>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
