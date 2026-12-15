@@ -125,11 +125,14 @@
   }
   function renderModeUI() {
     const mode = state.ui.mode || "firm";
+    const firm = mode === "firm";
     document.querySelectorAll(".mbtn[data-mode]").forEach(b => b.classList.toggle("on", b.dataset.mode === mode));
     const sub = $("#evalSubtitle");
-    if (sub) sub.textContent = mode === "firm"
+    if (sub) sub.textContent = firm
       ? "Firma Modu (Öz Değerlendirme): Sorular sadeleştirilmiş firma dilinde gösterilir. Emin olmadığınız maddeleri 'Emin değilim' ile işaretleyebilirsiniz (puana 0 olarak katılır, raporda ayrıca belirtilir)."
       : "Danışman Modu: ISO 56001 standart gereklilikleri ve denetim soruları gösterilir. Her gereklilik için 0–4 arası uyum puanı verin.";
+    const fg = $("#firmGuidance"); if (fg) fg.hidden = !firm;
+    const as = $("#analizSection"); if (as) as.hidden = firm;
     renderScale();
   }
   function renderForms() {
@@ -179,6 +182,17 @@
     const body = firm
       ? `<div><span class="code">${it.code}</span><span class="req">${esc(it.firmQ || it.req)}</span></div>${it.hint ? `<div class="q"><b>İpucu / Örnek:</b> ${esc(it.hint)}</div>` : ""}`
       : `<div><span class="code">${it.code}</span><span class="req">${esc(it.req)}</span></div><div class="ref">${esc(it.ref)}</div><div class="q"><b>Denetim soruları:</b> ${esc(it.q)}</div>`;
+    const toggleLabel = firm
+      ? (open ? "▲ Açıklamayı gizle" : "▼ Açıklama ekle (isteğe bağlı)")
+      : (open ? "▲ Ayrıntıları gizle" : "▼ Kanıt, boşluk ve aksiyon");
+    const detailsBody = firm
+      ? `<div class="field full"><label>Açıklama / Not (isteğe bağlı)</label><textarea data-f="ev" placeholder="Mevcut uygulamanızla ilgili kısa not veya belge adı ekleyebilirsiniz">${esc(a.ev || "")}</textarea></div>`
+      : `<div class="field full"><label>Mevcut Durum / Kanıt</label><textarea data-f="ev" placeholder="Hangi belge, kayıt, görüşme veya gözlem bu puanı destekliyor?">${esc(a.ev || "")}</textarea></div>
+        <div class="field full"><label>Tespit Edilen Boşluk</label><textarea data-f="gap" placeholder="Standardın talep ettiği ile mevcut durum arasındaki fark">${esc(a.gap || "")}</textarea></div>
+        <div class="field"><label>Öncelik</label><select data-f="pri"><option value="">Seçiniz</option>${PRIORITIES.map(p => `<option${a.pri === p ? " selected" : ""}>${p}</option>`).join("")}</select></div>
+        <div class="field"><label>Sorumlu</label><input data-f="own" value="${esc(a.own || "")}"></div>
+        <div class="field"><label>Önerilen Aksiyon</label><textarea data-f="act">${esc(a.act || "")}</textarea></div>
+        <div class="field"><label>Hedef Tarih</label><input type="date" data-f="due" value="${esc(a.due || "")}"></div>`;
     return `<div class="item${s !== null ? " answered" : ""}" data-code="${it.code}" style="${s !== null ? "border-left-color:" + (unsure ? "#64748b" : SCOLORS[s]) : ""}">
       <div class="item-top">
         <div>${body}</div>
@@ -188,17 +202,10 @@
         </div>
       </div>
       <div class="item-actions">
-        <button class="linkbtn toggle">${open ? "▲ Ayrıntıları gizle" : "▼ Kanıt, boşluk, öncelik ve aksiyon"}</button>
-        <span>${needEv ? '<span class="ev-warn">3–4 puan için kanıt yazmanız önerilir</span> ' : ""}${s !== null ? '<button class="linkbtn clear">Puanı temizle</button>' : ""}</span>
+        <button class="linkbtn toggle">${toggleLabel}</button>
+        <span>${needEv ? '<span class="ev-warn">3–4 puan için kanıt/açıklama yazmanız önerilir</span> ' : ""}${s !== null ? '<button class="linkbtn clear">Puanı temizle</button>' : ""}</span>
       </div>
-      <div class="details${open ? " open" : ""}">
-        <div class="field full"><label>Mevcut Durum / Kanıt</label><textarea data-f="ev" placeholder="Hangi belge, kayıt, görüşme veya gözlem bu puanı destekliyor?">${esc(a.ev || "")}</textarea></div>
-        <div class="field full"><label>Tespit Edilen Boşluk</label><textarea data-f="gap" placeholder="Standardın talep ettiği ile mevcut durum arasındaki fark">${esc(a.gap || "")}</textarea></div>
-        <div class="field"><label>Öncelik</label><select data-f="pri"><option value="">Seçiniz</option>${PRIORITIES.map(p => `<option${a.pri === p ? " selected" : ""}>${p}</option>`).join("")}</select></div>
-        <div class="field"><label>Sorumlu</label><input data-f="own" value="${esc(a.own || "")}"></div>
-        <div class="field"><label>Önerilen Aksiyon</label><textarea data-f="act">${esc(a.act || "")}</textarea></div>
-        <div class="field"><label>Hedef Tarih</label><input type="date" data-f="due" value="${esc(a.due || "")}"></div>
-      </div>
+      <div class="details${open ? " open" : ""}">${detailsBody}</div>
     </div>`;
   }
   function renderClause() {
